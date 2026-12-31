@@ -11,4 +11,6 @@ const messageSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+messageSchema.index({ name: "text", email: "text", message: "text" });
+
 export default mongoose.model("Message", messageSchema);

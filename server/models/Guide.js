@@ -10,4 +10,6 @@ const guideSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+guideSchema.index({ name: "text", role: "text", bio: "text" });
+
 export default mongoose.model("Guide", guideSchema);

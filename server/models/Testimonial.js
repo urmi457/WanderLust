@@ -11,4 +11,6 @@ const testimonialSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+testimonialSchema.index({ name: "text", role: "text", message: "text" });
+
 export default mongoose.model("Testimonial", testimonialSchema);

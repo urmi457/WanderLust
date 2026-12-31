@@ -12,4 +12,6 @@ const blogSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+blogSchema.index({ title: "text", excerpt: "text", content: "text", author: "text" });
+
 export default mongoose.model("Blog", blogSchema);
