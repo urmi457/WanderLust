@@ -4,6 +4,8 @@ Travel discovery and booking platform (React + Vite client, Express + MongoDB se
 ## Team
 Client: Suraiya Rahman Urmi (@urmi457). Server: Umme Mahria Hasan (@mahrianowmi).
 
+The server is built with Express and MongoDB. It handles bookings, seat limits, image uploads and the search API.
+
 ## Quick start
 Needs Node.js 22 or newer. In this folder:
 ```bash
