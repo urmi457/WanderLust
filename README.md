@@ -12,8 +12,7 @@ Needs Node.js 22 or newer. In this folder:
 npm run setup    # once: installs server and client packages
 npm start        # runs both, then open http://localhost:5173
 ```
-On Windows you can double-click `start-windows.bat` instead; it does both steps.
-`run-tests-windows.bat` runs all the tests.
+Run all the tests with npm test.
 
 With no `server/.env` this runs in **demo mode**: a temporary database with sample data
 (lost when you stop it). To use your own database, follow the setup below and run
