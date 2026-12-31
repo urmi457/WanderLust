@@ -163,16 +163,16 @@ const testimonials = [
 
 const team = [
   {
-    name: "Rahim Uddin",
+    name: "Umme Mahria Hasan",
     role: "Chairman of WanderLust",
-    image: "https://randomuser.me/api/portraits/men/41.jpg",
-    bio: "With over 15 years in the travel industry, Rahim built WanderLust to make exploring Bangladesh's hidden corners easy and accessible for everyone.",
+    image: "/team/chairman.svg",
+    bio: "",
   },
   {
-    name: "Nusrat Jahan",
+    name: "Suraiya Rahman Urmi",
     role: "CEO, WanderLust",
-    image: "https://randomuser.me/api/portraits/women/44.jpg",
-    bio: "Nusrat leads a team of local guides and planners dedicated to crafting trips that are safe, sustainable, and unforgettable from start to finish.",
+    image: "/team/ceo.svg",
+    bio: "",
   },
 ];
 
