@@ -1,6 +1,9 @@
 # WanderLust
 Travel discovery and booking platform (React + Vite client, Express + MongoDB server, Firebase auth).
 
+## Team
+Client: Suraiya Rahman Urmi (@urmi457). Server: Umme Mahria Hasan (@mahrianowmi).
+
 ## Quick start
 Needs Node.js 22 or newer. In this folder:
 ```bash
