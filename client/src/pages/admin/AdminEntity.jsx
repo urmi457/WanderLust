@@ -2,21 +2,47 @@ import { useEffect, useState } from "react";
 import Swal from "sweetalert2";
 import { FiPlus, FiEdit2, FiTrash2, FiX } from "react-icons/fi";
 import ImageUploadField from "../../components/ImageUploadField";
+import Pagination from "../../components/Pagination";
+import useDebouncedValue from "../../hooks/useDebouncedValue";
+
+const PAGE_SIZE = 10;
 
 // A reusable Add / Edit / Delete table for a simple resource.
 // `fields` describes the form: [{ name, label, type: 'text'|'number'|'textarea'|'tags', required }]
-// `api` must expose { list, create, update, remove }.
-export default function AdminEntity({ title, fields, api, columns }) {
+// `api` must expose { list, create, update, remove }; list(params) accepts
+// { skip, limit, q, from, to, ...filters } and returns { items, total, pages }.
+// `filterFields` adds extra filter inputs: [{ name, label, type }] (e.g. minPrice).
+export default function AdminEntity({ title, fields, api, columns, filterFields = [] }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [meta, setMeta] = useState({ total: 0, pages: 1 });
+  const [search, setSearch] = useState("");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [extra, setExtra] = useState({});
+  const dSearch = useDebouncedValue(search);
+  const dExtra = useDebouncedValue(extra);
   const [editing, setEditing] = useState(null); // null = closed, {} = new, {...} = edit
   const [saving, setSaving] = useState(false);
 
   async function load() {
     setLoading(true);
     try {
-      const data = await api.list();
-      setItems(data);
+      const params = { skip: (page - 1) * PAGE_SIZE, limit: PAGE_SIZE };
+      if (dSearch.trim()) params.q = dSearch.trim();
+      if (from) params.from = from;
+      if (to) params.to = to;
+      Object.entries(dExtra).forEach(([k, v]) => {
+        if (v !== "") params[k] = v;
+      });
+      const res = await api.list(params);
+      const list = Array.isArray(res) ? res : res.items;
+      const pages = res.pages ?? 1;
+      setItems(list);
+      setMeta({ total: res.total ?? list.length, pages });
+      // e.g. deleted the last row of the last page: step back one page
+      if (list.length === 0 && page > 1 && (res.total ?? 0) > 0) setPage(Math.min(page - 1, pages));
     } catch (err) {
       Swal.fire({ icon: "error", title: `Couldn't load ${title.toLowerCase()}`, text: err.message });
     } finally {
@@ -26,7 +52,13 @@ export default function AdminEntity({ title, fields, api, columns }) {
 
   useEffect(() => {
     load();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page, dSearch, from, to, dExtra]);
+
+  const onFilter = (setter) => (e) => {
+    setter(e.target.value);
+    setPage(1);
+  };
 
   function openNew() {
     const blank = {};
@@ -116,6 +148,40 @@ export default function AdminEntity({ title, fields, api, columns }) {
         </button>
       </div>
 
+      <div className="flex flex-wrap gap-2 mb-4 items-end">
+        <input
+          type="search"
+          aria-label={`Search ${title.toLowerCase()}`}
+          placeholder={`Search ${title.toLowerCase()}...`}
+          value={search}
+          onChange={onFilter(setSearch)}
+          className="input input-bordered input-sm w-56"
+        />
+        {filterFields.map((f) => (
+          <input
+            key={f.name}
+            type={f.type || "text"}
+            min={f.type === "number" ? 0 : undefined}
+            aria-label={f.label}
+            placeholder={f.label}
+            value={extra[f.name] ?? ""}
+            onChange={(e) => {
+              setExtra((x) => ({ ...x, [f.name]: e.target.value }));
+              setPage(1);
+            }}
+            className="input input-bordered input-sm w-32"
+          />
+        ))}
+        <label className="text-xs text-base-content/60">
+          From
+          <input type="date" value={from} onChange={onFilter(setFrom)} className="input input-bordered input-sm ml-1" />
+        </label>
+        <label className="text-xs text-base-content/60">
+          To
+          <input type="date" value={to} onChange={onFilter(setTo)} className="input input-bordered input-sm ml-1" />
+        </label>
+      </div>
+
       {loading ? (
         <p className="text-base-content/50">Loading...</p>
       ) : (
@@ -158,6 +224,8 @@ export default function AdminEntity({ title, fields, api, columns }) {
           </table>
         </div>
       )}
+
+      {!loading && <Pagination page={page} pages={meta.pages} total={meta.total} onChange={setPage} />}
 
       {editing && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">

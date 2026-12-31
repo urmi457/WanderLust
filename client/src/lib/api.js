@@ -17,12 +17,35 @@ api.interceptors.request.use(async (config) => {
   return config;
 });
 
+// If the server says the ID token expired (clock skew, tab left open), force
+// Firebase to mint a fresh one and retry the request once.
+api.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const { config, response } = error;
+    const user = auth.currentUser;
+    if (response?.status === 401 && response.data?.code === "auth/token-expired" && user && config && !config._retried) {
+      config._retried = true;
+      try {
+        const token = await user.getIdToken(true);
+        config.headers.Authorization = `Bearer ${token}`;
+        return api(config);
+      } catch {
+        // refresh failed: fall through and surface the original 401
+      }
+    }
+    return Promise.reject(error);
+  }
+);
+
 export default api;
 
 // ---- Convenience helpers (Add / Update / Delete / Booking, all in one place) ----
 
 export const PackagesAPI = {
-  list: () => api.get("/packages").then((r) => r.data),
+  // list(): plain array. list({ skip, limit, q, minPrice, maxPrice, sort, from, to }):
+  // paged result { items, total, page, pages, skip, limit }.
+  list: (params) => api.get("/packages", { params }).then((r) => r.data),
   get: (idOrSlug) => api.get(`/packages/${idOrSlug}`).then((r) => r.data),
   create: (data) => api.post("/packages", data).then((r) => r.data),
   update: (id, data) => api.put(`/packages/${id}`, data).then((r) => r.data),
@@ -33,14 +56,14 @@ export const BookingsAPI = {
   create: (data) => api.post("/bookings", data).then((r) => r.data),
   mine: () => api.get("/bookings/mine").then((r) => r.data),
   cancelMine: (id) => api.delete(`/bookings/mine/${id}`).then((r) => r.data),
-  all: () => api.get("/bookings").then((r) => r.data),
+  all: (params) => api.get("/bookings", { params }).then((r) => r.data),
   updateStatus: (id, status) => api.put(`/bookings/${id}`, { status }).then((r) => r.data),
   remove: (id) => api.delete(`/bookings/${id}`).then((r) => r.data),
 };
 
 function crud(resource) {
   return {
-    list: () => api.get(`/${resource}`).then((r) => r.data),
+    list: (params) => api.get(`/${resource}`, { params }).then((r) => r.data),
     create: (data) => api.post(`/${resource}`, data).then((r) => r.data),
     update: (id, data) => api.put(`/${resource}/${id}`, data).then((r) => r.data),
     remove: (id) => api.delete(`/${resource}/${id}`).then((r) => r.data),
@@ -74,7 +97,7 @@ export const UploadAPI = {
 
 export const MessagesAPI = {
   send: (data) => api.post("/messages", data).then((r) => r.data),
-  list: () => api.get("/messages").then((r) => r.data),
+  list: (params) => api.get("/messages", { params }).then((r) => r.data),
   update: (id, data) => api.put(`/messages/${id}`, data).then((r) => r.data),
   remove: (id) => api.delete(`/messages/${id}`).then((r) => r.data),
 };

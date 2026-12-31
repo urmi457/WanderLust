@@ -1,0 +1,11 @@
+{
+  "name": "wanderlust-app",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "setup": "npm --prefix server ci && npm --prefix client ci",
+    "start": "node scripts/start.js",
+    "test": "npm --prefix server test && npm --prefix client test"
+  }
+}
