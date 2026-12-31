@@ -20,4 +20,9 @@ const bookingSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+bookingSchema.index({ name: "text", email: "text", packageTitle: "text" }, { name: "booking_text" });
+bookingSchema.index({ package: 1, date: 1, status: 1 });
+bookingSchema.index({ userUid: 1, createdAt: -1 });
+bookingSchema.index({ date: 1 });
+
 export default mongoose.model("Booking", bookingSchema);

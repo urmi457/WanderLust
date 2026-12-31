@@ -12,4 +12,6 @@ const teamSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+teamSchema.index({ name: "text", role: "text", bio: "text" });
+
 export default mongoose.model("Team", teamSchema);

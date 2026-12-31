@@ -1,6 +1,7 @@
 import express from "express";
 import Message from "../models/Message.js";
 import { requireAuth, requireAdmin } from "../middleware/firebaseAuth.js";
+import { isPaged, paginatedFind, textSearch, dateRange } from "../utils/listQuery.js";
 
 const router = express.Router();
 
@@ -18,10 +19,19 @@ router.post("/", async (req, res) => {
   }
 });
 
-// Admin: list all messages
+// Admin: list messages. Plain array by default; with skip/limit (or page)
+// returns a paged envelope. Filters: q, read (true|false), from, to.
 router.get("/", requireAuth, requireAdmin, async (req, res) => {
   try {
-    const items = await Message.find().sort({ createdAt: -1 });
+    const filter = {};
+    const search = textSearch(req.query, Message);
+    if (search) Object.assign(filter, search);
+    if (req.query.read === "true" || req.query.read === "false") filter.read = req.query.read === "true";
+    const created = dateRange(req.query.from, req.query.to);
+    if (created) filter.createdAt = created;
+
+    if (isPaged(req.query)) return res.json(await paginatedFind(Message, filter, req.query));
+    const items = await Message.find(filter).sort({ createdAt: -1 });
     res.json(items);
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -34,7 +44,7 @@ router.put("/:id", requireAuth, requireAdmin, async (req, res) => {
     const item = await Message.findByIdAndUpdate(
       req.params.id,
       { read: req.body.read },
-      { new: true }
+      { returnDocument: "after" }
     );
     if (!item) return res.status(404).json({ message: "Not found" });
     res.json(item);

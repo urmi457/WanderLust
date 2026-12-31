@@ -9,4 +9,6 @@ const serviceSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+serviceSchema.index({ title: "text", description: "text" });
+
 export default mongoose.model("Service", serviceSchema);

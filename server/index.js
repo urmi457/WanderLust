@@ -1,19 +1,8 @@
-import express from "express";
+import "dotenv/config"; // must stay first: loads .env before other modules read process.env
 import mongoose from "mongoose";
-import cors from "cors";
-import dotenv from "dotenv";
 
-import packageRoutes from "./routes/packages.js";
-import bookingRoutes from "./routes/bookings.js";
-import blogRoutes from "./routes/blogs.js";
-import guideRoutes from "./routes/guides.js";
-import serviceRoutes from "./routes/services.js";
-import testimonialRoutes from "./routes/testimonials.js";
-import messageRoutes from "./routes/messages.js";
-import authRoutes from "./routes/auth.js";
-import teamRoutes from "./routes/team.js";
-import settingsRoutes from "./routes/settings.js";
-import uploadRoutes from "./routes/upload.js";
+import { createApp } from "./app.js";
+import { validateEnv } from "./config.js";
 
 // Models are imported here purely so we can list their collection
 // (table) names on startup — see logCollections() below.
@@ -28,47 +17,21 @@ import Message from "./models/Message.js";
 import Team from "./models/Team.js";
 import SiteSettings from "./models/SiteSettings.js";
 
-dotenv.config();
+const { problems, warnings } = validateEnv();
+warnings.forEach((w) => console.warn(`⚠️  ${w}`));
+if (problems.length) {
+  console.error("❌ Invalid environment configuration:");
+  problems.forEach((p) => console.error(`   - ${p}`));
+  console.error("   See server/.env.example (and the README 'Secrets' section).");
+  process.exit(1);
+}
 
-const app = express();
-
-app.use(
-  cors({
-    origin: process.env.CLIENT_URL || "*",
-  })
-);
-app.use(express.json());
-
-app.get("/api/health", (req, res) => {
-  res.json({ status: "ok", time: new Date().toISOString() });
-});
-
-app.use("/api/auth", authRoutes);
-app.use("/api/packages", packageRoutes);
-app.use("/api/bookings", bookingRoutes);
-app.use("/api/blogs", blogRoutes);
-app.use("/api/guides", guideRoutes);
-app.use("/api/services", serviceRoutes);
-app.use("/api/testimonials", testimonialRoutes);
-app.use("/api/messages", messageRoutes);
-app.use("/api/team", teamRoutes);
-app.use("/api/settings", settingsRoutes);
-app.use("/api/upload", uploadRoutes);
-
-// Fallback 404 for unknown API routes
-app.use("/api", (req, res) => {
-  res.status(404).json({ message: "Not found" });
-});
-
-app.use((err, req, res, next) => {
-  console.error(err);
-  res.status(500).json({ message: "Server error" });
-});
+const app = createApp();
 
 const PORT = process.env.PORT || 5000;
 
 // The database name comes from the path segment in MONGO_URI
-// (".../cluster0.onxzedt.mongodb.net/wanderlust?...") — falls back to
+// (".../wanderlust?...") — falls back to
 // MONGO_DB_NAME from .env, then "wanderlust" if neither is set.
 const models = {
   User,
